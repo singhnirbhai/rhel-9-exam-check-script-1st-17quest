@@ -1,0 +1,306 @@
+#!/bin/bash
+
+score=0
+marks=5
+total=85
+
+pass(){
+    echo "[PASS] $1 : +$marks"
+    score=$((score+marks))
+}
+
+fail(){
+    echo "[FAIL] $1 : +0"
+}
+
+echo "========== RHCSA STUDENT CHECKER (Q1-Q17) =========="
+
+############ Q1 Network #################
+
+ipcheck=$(ip addr | grep -c "172.25.10.11")
+hostcheck=$(hostname | grep -c "primary.netX.example.com")
+gatewaycheck=$(ip route | grep -c "172.25.10.254")
+dnscheck=$(grep -c "172.25.254.254" /etc/resolv.conf)
+
+if [[ $ipcheck -gt 0 && $hostcheck -gt 0 && \
+      $gatewaycheck -gt 0 && $dnscheck -gt 0 ]]
+then
+pass "Q1 Network Configuration"
+else
+fail "Q1 Network Configuration"
+fi
+
+
+############ Q2 Yum Repo #################
+
+base=$(yum repolist 2>/dev/null | grep -c "BaseOS")
+app=$(yum repolist 2>/dev/null | grep -c "AppStream")
+
+if [[ $base -gt 0 && $app -gt 0 ]]
+then
+pass "Q2 Yum Repository"
+else
+fail "Q2 Yum Repository"
+fi
+
+
+############ Q3 SELinux #################
+
+semanage port -l 2>/dev/null | grep -q "82"
+
+if [ $? -eq 0 ]
+then
+pass "Q3 SELinux"
+else
+fail "Q3 SELinux"
+fi
+
+
+############ Q4 Cron #################
+
+crontab -u natasha -l 2>/dev/null | grep -q "/bin/echo"
+
+if [ $? -eq 0 ]
+then
+pass "Q4 Cron"
+else
+fail "Q4 Cron"
+fi
+
+
+############ Q5 User #################
+
+id ryan &>/dev/null
+a=$?
+
+id sarah &>/dev/null
+b=$?
+
+id harry &>/dev/null
+c=$?
+
+if [[ $a -eq 0 && $b -eq 0 && $c -eq 0 ]]
+then
+pass "Q5 User Creation"
+else
+fail "Q5 User Creation"
+fi
+
+
+############ Q6 Collaborative Directory #################
+
+dir="/common/admin"
+
+if [ -d "$dir" ]
+then
+group=$(stat -c %G "$dir")
+perm=$(stat -c %a "$dir")
+
+if [[ "$group" == "sysadmin" && "$perm" == "2770" ]]
+then
+pass "Q6 Collaborative Directory"
+else
+fail "Q6 Collaborative Directory"
+fi
+
+else
+fail "Q6 Collaborative Directory"
+fi
+
+
+############ Q7 NTP #################
+
+grep -q "utility.domain0.example.com" /etc/chrony.conf
+
+if [ $? -eq 0 ]
+then
+pass "Q7 NTP"
+else
+fail "Q7 NTP"
+fi
+
+
+############ Q8 Find #################
+
+if [ -d /root/found ]
+then
+count=$(ls /root/found 2>/dev/null | wc -l)
+
+if [ "$count" -gt 0 ]
+then
+pass "Q8 Find Command"
+else
+fail "Q8 Find Command"
+fi
+else
+fail "Q8 Find Command"
+fi
+
+
+############ Q9 AutoFS #################
+
+systemctl is-enabled autofs &>/dev/null
+
+if [ $? -eq 0 ]
+then
+pass "Q9 AutoFS"
+else
+fail "Q9 AutoFS"
+fi
+
+
+############ Q10 UID #################
+
+uid=$(id -u james 2>/dev/null)
+
+if [[ "$uid" == "2112" ]]
+then
+pass "Q10 UID"
+else
+fail "Q10 UID"
+fi
+
+
+############ Q11 Sudo #################
+
+grep -r "%elite.*NOPASSWD" /etc/sudoers* >/dev/null
+
+if [ $? -eq 0 ]
+then
+pass "Q11 Sudo"
+else
+fail "Q11 Sudo"
+fi
+
+
+############ Q12 Archive #################
+
+if [ -f /root/data.tar.bz2 ]
+then
+pass "Q12 Archive"
+else
+fail "Q12 Archive"
+fi
+
+
+############ Q13 Password Expiry #################
+
+days=$(grep "^PASS_MAX_DAYS" /etc/login.defs | awk '{print $2}')
+
+if [[ "$days" == "20" ]]
+then
+pass "Q13 Password Expiry"
+else
+fail "Q13 Password Expiry"
+fi
+
+
+############ Q14 String #################
+
+if [ -f /tmp/data ]
+then
+grep -q "wired" /tmp/data
+
+if [ $? -eq 0 ]
+then
+pass "Q14 String"
+else
+fail "Q14 String"
+fi
+else
+fail "Q14 String"
+fi
+
+
+############ Q15 Umask #################
+
+su - rahul -c "touch /tmp/testrahul" &>/dev/null
+
+perm=$(stat -c %a /tmp/testrahul 2>/dev/null)
+
+rm -f /tmp/testrahul
+
+if [[ "$perm" == "444" ]]
+then
+pass "Q15 Umask"
+else
+fail "Q15 Umask"
+fi
+
+
+############ Q16 Shell Script #################
+
+if [[ -f /usr/local/bin/mysearch && -f /root/search_file ]]
+then
+
+    lines=$(wc -l < /root/search_file 2>/dev/null)
+
+    valid=1
+
+    while read item
+    do
+        [ -e "$item" ] || continue
+
+        # Check size (<10M)
+        size=$(du -sb "$item" 2>/dev/null | awk '{print $1}')
+
+        # Check permission
+        perm=$(stat -c %a "$item" 2>/dev/null)
+
+        # Check SGID bit
+        sgid=$(echo "$perm" | grep -c "^2")
+
+        if [[ $size -gt 10485760 || $sgid -eq 0 ]]
+        then
+            valid=0
+            break
+        fi
+
+    done < /root/search_file
+
+    if [[ $lines -gt 0 && $valid -eq 1 ]]
+    then
+        pass "Q16 Shell Script"
+    else
+        fail "Q16 Shell Script"
+    fi
+
+else
+    fail "Q16 Shell Script"
+fi
+
+############ Q17 Application #################
+
+grep -q "EX200" /home/albert/.bash_profile 2>/dev/null
+
+if [ $? -eq 0 ]
+then
+pass "Q17 Application"
+else
+fail "Q17 Application"
+fi
+
+
+############ RESULT #################
+
+echo
+echo "================================"
+echo "Total Score : $score / $total"
+
+if [ "$score" -ge 75 ]
+then
+echo "Grade : A"
+
+elif [ "$score" -ge 60 ]
+then
+echo "Grade : B"
+
+elif [ "$score" -ge 40 ]
+then
+echo "Grade : C"
+
+else
+echo "Grade : FAIL"
+fi
+
+echo "================================"
