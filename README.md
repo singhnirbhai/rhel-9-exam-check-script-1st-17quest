@@ -1,0 +1,1 @@
+# rhel-9-exam-check-script-1st-17quest
