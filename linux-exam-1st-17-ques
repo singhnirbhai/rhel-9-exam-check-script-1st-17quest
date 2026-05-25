@@ -20,7 +20,7 @@ echo "========== RHCSA STUDENT CHECKER (Q1-Q17) =========="
 ipcheck=$(ip addr | grep -c "172.25.10.11")
 hostcheck=$(hostname | grep -c "primary.netX.example.com")
 gatewaycheck=$(ip route | grep -c "172.25.10.254")
-dnscheck=$(grep -c "172.25.254.254" /etc/resolv.conf)
+dnscheck=$(grep -c "72.25.254.254" /etc/resolv.conf)
 
 if [[ $ipcheck -gt 0 && $hostcheck -gt 0 && \
       $gatewaycheck -gt 0 && $dnscheck -gt 0 ]]
